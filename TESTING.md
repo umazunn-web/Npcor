@@ -1,0 +1,5 @@
+# Testing
+Backend `npm test` (24 tests) needs a throw-away PostgreSQL: set `TEST_PG_ADMIN_URL=postgres://postgres:<pw>@127.0.0.1:5432/postgres` (a superuser; the tests create and drop their own databases and roles) and `NPCMS_INITIAL_PASSWORD` (the built-in admin's password, deliberately not stored in the repository). Without them the database tests are skipped.
+Covers: helpers; Row-Level Security (isolation, fail-closed, aggregate read-only, constraints, migrations); full workflow: first-admin forced password change, registration-number format, hierarchy, optional email/phone/photo, login by registration number/email/phone, geography import, household and person registration with age rules, review transitions, simultaneous reviewers, session revocation, dashboards, reports and exports, database status, lockout, MFA, audit.
+Frontend `npm test` (10 tests): English/Hausa key parity and coverage, language switch keeps typed values, accessibility basics.
+Manual acceptance and not-automated items: browser layout on real phones, screen readers, load tests, restore drills.
