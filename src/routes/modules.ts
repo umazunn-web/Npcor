@@ -13,6 +13,7 @@ import * as staff from '../services/staff.service';
 import * as stats from '../services/stats.service';
 import { AppError } from '../lib/errors';
 import { auditMaster } from '../services/audit';
+import { reauthenticate } from '../services/auth.service';
 
 const r = Router();
 const A = requireAuth;
@@ -49,14 +50,13 @@ r.post('/staff/:id/reset-password', A, requirePermission('staff.manage'), ah(asy
 r.get('/staff/:id/assignments', A, requirePermission('staff.read'), ah(async (req, res) => ok(res, await staff.assignmentHistory(req.user!, id(req)))));
 const assignBody = z.object({ userId: z.string().uuid(), stateId: z.string().uuid().optional(), lgaId: z.string().uuid().optional(), wardId: z.string().uuid().optional(), enumerationAreaId: z.string().uuid().optional(), confirmPassword: z.string().min(1), mfaCode: z.string().regex(/^\d{6}$/).optional() });
 r.post('/assignments', A, requirePermission('staff.manage'), ah(async (req, res) => {
-  const b = parse(assignBody, req.body); const { reauthenticate } = await import('../services/auth.service');
+  const b = parse(assignBody, req.body);
   await reauthenticate(req.user!, b.confirmPassword, b.mfaCode);
   await staff.reassign(req.user!, b.userId, b, req);
   ok(res, await staff.getStaff(req.user!, b.userId), 'Assignment updated', 201);
 }));
 r.patch('/assignments/:id', A, requirePermission('staff.manage'), ah(async (req, res) => {
   const b = parse(z.object({ status: z.literal('ENDED'), confirmPassword: z.string().min(1), mfaCode: z.string().regex(/^\d{6}$/).optional() }), req.body);
-  const { reauthenticate } = await import('../services/auth.service');
   await reauthenticate(req.user!, b.confirmPassword, b.mfaCode);
   const a = (await getDb().query<{ userId: string }>('SELECT user_id FROM user_assignment WHERE id = ?', [id(req)]))[0];
   if (!a) throw new AppError(404, 'NOT_FOUND', 'Assignment not found');
